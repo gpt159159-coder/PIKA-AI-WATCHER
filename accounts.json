@@ -1,0 +1,10 @@
+
+{
+  "accounts": [],
+  "settings": {
+    "check_interval_minutes": 30,
+    "notifications": true,
+    "ai_summary": true,
+    "avoid_duplicates": true
+  }
+}
