@@ -26,3 +26,11 @@ The repository also contains `.github/workflows/android-build.yml`, which builds
 ## Current app behavior
 
 The Android shell and Vietnamese dark AI interface are build-ready. Live platform detection, backend synchronization, notifications, history and AI summarization must be connected to the FastAPI backend before being marked operational; the app does not fabricate platform data.
+
+## Backend
+
+The FastAPI backend is in `backend/`. It uses SQLite, an API key from `PIKA_API_KEY`, and the official Agent-Reach CLI through `agent-reach read <url>`. The Android app accepts the HTTPS backend URL and API key from **Cài đặt**; neither value is compiled into the APK.
+
+Agent-Reach results are treated as authoritative: a platform becomes `active` only after a real JSON read succeeds. Facebook, Instagram and X may remain `pending` when Agent-Reach requires login or the upstream platform blocks automation.
+
+The backend Dockerfile is ready for a cloud host with a persistent `/data` volume. This repository does not include a provider credential or public endpoint, so no cloud URL or secret is committed.

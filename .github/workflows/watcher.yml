@@ -23,7 +23,5 @@ jobs:
 
       - name: Run watcher
         run: |
-          echo "PIKA AI WATCHER started"
+          echo "PIKA AI WATCHER scheduler is hosted by backend/app/main.py"
           python --version
-          cat accounts.json
-

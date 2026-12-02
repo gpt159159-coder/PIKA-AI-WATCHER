@@ -28,6 +28,7 @@ public class MainActivity extends Activity {
     private static final int SURFACE = Color.rgb(13, 32, 40);
     private LinearLayout content;
     private SharedPreferences preferences;
+    private ApiClient apiClient;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,6 +37,7 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 10);
         }
         preferences = getSharedPreferences("pika_watcher", MODE_PRIVATE);
+        apiClient = new ApiClient(this);
         showShell("Tổng quan");
     }
 
@@ -145,6 +147,10 @@ public class MainActivity extends Activity {
         accounts.add(url);
         preferences.edit().putStringSet("accounts", accounts).apply();
         Toast.makeText(this, "Đã thêm vào danh sách theo dõi", Toast.LENGTH_SHORT).show();
+        if (apiClient.isConfigured()) {
+            apiClient.addAccount(url, (ok, message) -> runOnUiThread(() ->
+                    Toast.makeText(this, ok ? "Đã gửi URL lên backend" : "Đã lưu cục bộ; backend chưa nhận: " + message, Toast.LENGTH_LONG).show()));
+        }
         showShell("Theo dõi");
     }
 
@@ -170,9 +176,37 @@ public class MainActivity extends Activity {
 
     private void settings() {
         content.addView(text("CÀI ĐẶT", 13, GREEN));
+        content.addView(text("KẾT NỐI BACKEND", 13, GREEN));
+        EditText backend = new EditText(this);
+        backend.setHint("https://backend-cua-ban.example.com");
+        backend.setText(preferences.getString("backend_url", ""));
+        backend.setHintTextColor(MUTED);
+        backend.setTextColor(TEXT);
+        backend.setSingleLine(true);
+        content.addView(backend);
+        EditText apiKey = new EditText(this);
+        apiKey.setHint("API key");
+        apiKey.setText(preferences.getString("api_key", ""));
+        apiKey.setHintTextColor(MUTED);
+        apiKey.setTextColor(TEXT);
+        apiKey.setSingleLine(true);
+        apiKey.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        content.addView(apiKey);
+        Button save = navButton("LƯU KẾT NỐI", "Cài đặt");
+        save.setTextColor(CYAN);
+        save.setOnClickListener(v -> {
+            String url = backend.getText().toString().trim();
+            if (!url.startsWith("https://") && !url.startsWith("http://")) {
+                Toast.makeText(this, "Endpoint phải bắt đầu bằng http:// hoặc https://", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            preferences.edit().putString("backend_url", url).putString("api_key", apiKey.getText().toString()).apply();
+            Toast.makeText(this, "Đã lưu cấu hình backend", Toast.LENGTH_SHORT).show();
+        });
+        content.addView(save);
         content.addView(card("Thông báo", "Đang bật • chống thông báo trùng", CYAN));
         content.addView(card("Chu kỳ kiểm tra", "30 phút (đồng bộ với watcher.yml hiện có)", CYAN));
-        content.addView(card("Kết nối API", "Chưa cấu hình endpoint backend", GREEN));
+        content.addView(card("Kết nối API", apiClient.isConfigured() ? "Đã cấu hình endpoint" : "Chưa cấu hình endpoint backend", GREEN));
         content.addView(text("PIKA AI WATCHER v1.0.0-debug", 12, MUTED));
     }
 }
