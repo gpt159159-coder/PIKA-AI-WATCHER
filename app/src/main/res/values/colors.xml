@@ -1,0 +1,9 @@
+<resources>
+    <color name="pika_bg">#071218</color>
+    <color name="pika_surface">#0D2028</color>
+    <color name="pika_surface_alt">#12313A</color>
+    <color name="pika_cyan">#38E8FF</color>
+    <color name="pika_green">#63F59A</color>
+    <color name="pika_text">#E8FCFF</color>
+    <color name="pika_muted">#86A8AE</color>
+</resources>
