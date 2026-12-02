@@ -2,6 +2,7 @@ package com.pika.aiwatcher;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.os.Build;
@@ -15,6 +16,9 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 public class MainActivity extends Activity {
     private static final int CYAN = Color.rgb(56, 232, 255);
     private static final int GREEN = Color.rgb(99, 245, 154);
@@ -23,6 +27,7 @@ public class MainActivity extends Activity {
     private static final int BG = Color.rgb(7, 18, 24);
     private static final int SURFACE = Color.rgb(13, 32, 40);
     private LinearLayout content;
+    private SharedPreferences preferences;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -30,6 +35,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 10);
         }
+        preferences = getSharedPreferences("pika_watcher", MODE_PRIVATE);
         showShell("Tổng quan");
     }
 
@@ -56,7 +62,7 @@ public class MainActivity extends Activity {
     private void showShell(String screen) {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(24, 28, 24, 12);
+        root.setPadding(24, 56, 24, 12);
         root.setBackgroundColor(BG);
 
         LinearLayout header = new LinearLayout(this);
@@ -101,6 +107,7 @@ public class MainActivity extends Activity {
 
     private void dashboard() {
         content.addView(text("DASHBOARD", 13, GREEN));
+        addUrlInput("Dán URL tài khoản để theo dõi", "Bắt đầu theo dõi");
         content.addView(card("Trạng thái hệ thống", "Sẵn sàng kết nối backend\nChưa có tài khoản đang theo dõi", CYAN));
         content.addView(text("BÀI ĐĂNG MỚI", 13, GREEN));
         content.addView(card("Chưa có dữ liệu mới", "Thêm URL tài khoản để bắt đầu giám sát.\nPIKA không giả lập dữ liệu.", CYAN));
@@ -110,25 +117,47 @@ public class MainActivity extends Activity {
     private void addAccount() {
         content.addView(text("THÊM TÀI KHOẢN", 13, GREEN));
         content.addView(text("Dán URL tài khoản mạng xã hội. Nền tảng chỉ được đánh dấu hoạt động sau khi backend kiểm thử thành công.", 14, TEXT));
+        addUrlInput("https://...", "Kiểm tra và thêm");
+        content.addView(card("Bảo mật", "Không lưu mật khẩu mạng xã hội. Token không nằm trong ứng dụng.", CYAN));
+    }
+
+    private void addUrlInput(String hint, String actionLabel) {
         EditText url = new EditText(this);
-        url.setHint("https://...");
+        url.setHint(hint);
         url.setHintTextColor(MUTED);
         url.setTextColor(TEXT);
         url.setSingleLine(true);
+        url.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         content.addView(url);
-        Button add = navButton("KIỂM TRA VÀ THÊM", "Theo dõi");
+        Button add = navButton(actionLabel, "Theo dõi");
         add.setTextColor(CYAN);
-        add.setOnClickListener(v -> {
-            if (url.getText().toString().trim().isEmpty()) Toast.makeText(this, "Vui lòng nhập URL", Toast.LENGTH_SHORT).show();
-            else Toast.makeText(this, "Đã ghi nhận URL, chờ backend xác thực", Toast.LENGTH_SHORT).show();
-        });
+        add.setOnClickListener(v -> saveAccount(url.getText().toString()));
         content.addView(add);
-        content.addView(card("Bảo mật", "Không lưu mật khẩu mạng xã hội. Token không nằm trong ứng dụng.", CYAN));
+    }
+
+    private void saveAccount(String rawUrl) {
+        String url = rawUrl.trim();
+        if (!(url.startsWith("https://") || url.startsWith("http://"))) {
+            Toast.makeText(this, "URL phải bắt đầu bằng http:// hoặc https://", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Set<String> accounts = new LinkedHashSet<>(preferences.getStringSet("accounts", new LinkedHashSet<>()));
+        accounts.add(url);
+        preferences.edit().putStringSet("accounts", accounts).apply();
+        Toast.makeText(this, "Đã thêm vào danh sách theo dõi", Toast.LENGTH_SHORT).show();
+        showShell("Theo dõi");
     }
 
     private void watchlist() {
         content.addView(text("DANH SÁCH THEO DÕI", 13, GREEN));
-        content.addView(card("Chưa có tài khoản", "Danh sách sẽ xuất hiện sau khi URL được backend xác thực.", CYAN));
+        Set<String> accounts = preferences.getStringSet("accounts", new LinkedHashSet<>());
+        if (accounts.isEmpty()) {
+            content.addView(card("Chưa có tài khoản", "Dán URL ở Dashboard để bắt đầu theo dõi.", CYAN));
+        } else {
+            for (String account : accounts) {
+                content.addView(card("Đang chờ xác thực backend", account + "\nNền tảng: chưa xác định", CYAN));
+            }
+        }
         content.addView(text("Bộ lọc từ khóa và bật/tắt theo tài khoản sẽ hoạt động khi API đã kết nối.", 13, MUTED));
     }
 
