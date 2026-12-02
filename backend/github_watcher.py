@@ -73,6 +73,8 @@ def run():
         url = account_url(entry)
         if not url:
             continue
+        if isinstance(entry, dict) and entry.get("enabled") is False:
+            continue
         try:
             status, message, posts = reader.read(url)
         except Exception as exc:
