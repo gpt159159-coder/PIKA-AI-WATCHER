@@ -34,3 +34,7 @@ The FastAPI backend is in `backend/`. It uses SQLite, an API key from `PIKA_API_
 Agent-Reach results are treated as authoritative: a platform becomes `active` only after a real JSON read succeeds. Facebook, Instagram and X may remain `pending` when Agent-Reach requires login or the upstream platform blocks automation.
 
 The backend Dockerfile is ready for a cloud host with a persistent `/data` volume. This repository does not include a provider credential or public endpoint, so no cloud URL or secret is committed.
+
+## GitHub-only operation
+
+The scheduled workflow `.github/workflows/watcher.yml` is the no-external-service option. It runs every 30 minutes, installs Agent-Reach, checks URLs from `accounts.json`, uploads a short run report, and commits an AES-GCM encrypted state file. Add the repository secret `PIKA_STATE_PASSPHRASE` before enabling it. GitHub Actions is not an always-on HTTPS API, so it cannot receive live Android requests or provide native push notifications; the APK's backend URL field stays optional until a real HTTPS host is selected.

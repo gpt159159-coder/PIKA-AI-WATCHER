@@ -25,4 +25,8 @@ Agent-Reach được gọi bằng subprocess `agent-reach read <url>`. Backend c
 - `DELETE /api/v1/accounts/{id}`
 - `GET /api/v1/posts`
 
-The Dockerfile is ready for a cloud host with a persistent `/data` volume. A real public HTTPS endpoint and secret must be supplied by the chosen cloud provider before Android can use live monitoring.
+The backend Dockerfile is ready for a cloud host with a persistent `/data` volume. A real public HTTPS endpoint and secret must be supplied by the chosen cloud provider before Android can use live monitoring.
+
+## GitHub-only mode
+
+GitHub Actions runs `backend/github_watcher.py` on a schedule and stores its state in an AES-GCM encrypted `data/state.enc` committed by the workflow. Configure the repository secret `PIKA_STATE_PASSPHRASE` before running `.github/workflows/watcher.yml`. This mode is batch-only: GitHub Actions does not provide a permanent HTTPS REST endpoint for the Android app.

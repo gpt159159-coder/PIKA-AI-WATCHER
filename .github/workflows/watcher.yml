@@ -1,4 +1,3 @@
-
 name: PIKA AI WATCHER
 
 on:
@@ -7,7 +6,11 @@ on:
     - cron: "*/30 * * * *"
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: pika-watcher
+  cancel-in-progress: false
 
 jobs:
   watcher:
@@ -15,13 +18,48 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
+
+      - name: Install watcher dependencies
+        run: pip install -r backend/watcher-requirements.txt
+
+      - name: Install Agent-Reach
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install Agent-Reach CLI
+        run: |
+          uv tool install https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          agent-reach version
+          agent-reach setup
 
       - name: Run watcher
+        env:
+          PIKA_STATE_PASSPHRASE: ${{ secrets.PIKA_STATE_PASSPHRASE }}
+          PIKA_AGENT_REACH_COMMAND: agent-reach
+        run: PYTHONPATH=backend python backend/github_watcher.py
+
+      - name: Upload run report
+        uses: actions/upload-artifact@v4
+        with:
+          name: pika-watcher-report-${{ github.run_id }}
+          path: watcher-report.json
+          retention-days: 14
+
+      - name: Persist encrypted state
         run: |
-          echo "PIKA AI WATCHER scheduler is hosted by backend/app/main.py"
-          python --version
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/state.enc
+          if git diff --cached --quiet; then
+            echo "No state changes to commit"
+          else
+            git commit -m "Persist encrypted watcher state [skip ci]"
+            git push origin HEAD:main
+          fi

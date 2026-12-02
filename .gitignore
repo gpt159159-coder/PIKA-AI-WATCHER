@@ -20,3 +20,4 @@ backend/.venv/
 __pycache__/
 .pytest_cache/
 *.db
+watcher-report.json
